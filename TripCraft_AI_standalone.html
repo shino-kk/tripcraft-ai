@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>TripCraft AI</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f6f7fb;color:#172033;font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Yu Gothic",sans-serif}
+header{padding:30px 18px 20px;background:linear-gradient(135deg,#e9ebff,#fff);position:sticky;top:0;z-index:2}
+.brand{font-size:14px;color:#5961db;font-weight:800}.title{font-size:27px;font-weight:850;margin:5px 0}.sub{color:#667085;font-size:14px}
+main{max-width:680px;margin:auto;padding:16px 14px 40px}.chat{display:flex;margin:10px 0}.bubble{max-width:92%;padding:13px 15px;border-radius:18px;line-height:1.65}.ai{background:#fff;border:1px solid #e6e8ee;border-bottom-left-radius:5px}
+.choices{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}.choice{background:#fff;border:1px solid #d9dce5;border-radius:999px;padding:11px 13px;font-size:14px;cursor:pointer}
+textarea{width:100%;padding:13px;border:1px solid #d0d5dd;border-radius:12px;font:inherit;min-height:85px}
+button{width:100%;border:0;border-radius:13px;background:#5b5fe8;color:#fff;padding:14px;font-size:16px;font-weight:800;margin-top:10px}.secondary{background:#eef0ff;color:#444bbd}
+.card{background:#fff;border:1px solid #e5e7eb;border-radius:18px;padding:17px;margin-top:14px}.hero{font-size:24px;font-weight:850}.reason{color:#475467;line-height:1.75}.day{border-left:3px solid #5b5fe8;padding-left:13px;margin:17px 0}.small{font-size:12px;color:#667085}.loading{text-align:center;padding:35px;color:#667085}
+</style>
+</head>
+<body>
+<header><div class="brand">TripCraft AI</div><div class="title">旅行、AIに決めてもらおう。</div><div class="sub">「どこに行く？」から考えるのをやめて、希望だけ教えてください。</div></header>
+<main id="app"></main>
+<script>
+const state={step:0,answers:{}};
+const qs=[
+["members","まず、誰と旅行しますか？",["夫婦・カップル","小学生の子どもと","未就学児の子どもと","友人と","一人で"]],
+["purpose","今回いちばん大切にしたいのは？",["とにかくゆっくり","子どもを楽しませる","美味しいものを食べる","自然を楽しむ","温泉で癒やされる"]],
+["pace","旅行のペースは？",["かなりゆったり","ほどよく","できるだけたくさん回る"]],
+["transport","移動はどうしたい？",["電車・バス中心","車でもOK","どちらでも"]],
+["budget","予算感は？",["できるだけ安く","多少高くても満足度重視","特別な旅行なので贅沢に"]]
+];
+function render(){
+let h='<div class="chat"><div class="bubble ai">こんにちは。今回は私が<strong>旅行先を決めるところまで</strong>引き受けます。候補を延々と比較する必要はありません。</div></div>';
+if(state.step<qs.length){
+ let q=qs[state.step];
+ h+='<div class="chat"><div class="bubble ai"><strong>'+q[1]+'</strong></div></div><div class="choices">';
+ q[2].forEach(o=>h+='<button class="choice" onclick="answer('+JSON.stringify(q[0])+','+JSON.stringify(o)+')">'+o+'</button>');
+ h+='</div>';
+}else{
+ h+='<div class="chat"><div class="bubble ai"><strong>最後に、AIに伝えておきたいことはありますか？</strong><br>例：「子どもが楽しめて、親も疲れない旅行がいい」</div></div>';
+ h+='<textarea id="memo" placeholder="なくても大丈夫です"></textarea><button onclick="decide()">私の旅行をAIに決めてもらう</button>';
+}
+document.getElementById("app").innerHTML=h;
+}
+function answer(k,v){state.answers[k]=v;state.step++;render()}
+function decide(){
+const memo=document.getElementById("memo").value;
+document.getElementById("app").innerHTML='<div class="loading">あなたの条件を整理して、旅行を1つに決めています…</div>';
+setTimeout(()=>show({...state.answers,memo}),500);
+}
+function show(a){
+let family=a.members||"",purpose=a.purpose||"",p;
+if(family.includes("小学生")||purpose.includes("子ども")){
+p={place:"鴨川・南房総",why:"子どもが楽しめる体験を入れながら、海・食・温泉で大人もゆっくりできるからです。今回は「家族全員の満足度」を優先しました。",hotel:"海沿いまたは温泉付きのファミリー向け宿。夕食は宿で済ませ、夜の移動をなくします。",days:["午前：移動 → 子どもが楽しめる水族館・動物スポット","昼：海鮮・地元食材のランチ","午後：海沿いを散策 → 早めに宿へ","夜：宿で夕食・温泉。予定を入れない","朝：ゆっくり起床・朝食","午前：海岸や周辺スポットを1か所だけ","昼：ランチ後、余裕を持って帰路へ"]};
+}else{
+p={place:purpose.includes("温泉")?"箱根":purpose.includes("自然")?"軽井沢":"日光・鬼怒川",why:"今回の希望では、観光地を詰め込むよりも、移動と観光のバランスを取りながら満足度を高めることを優先しました。",hotel:"目的地の中心部または駅から移動しやすい宿を優先。夕食後に長距離移動しない条件で選びます。",days:["午前：出発 → 到着後ランチ","午後：代表的なスポットを1〜2か所","夕方：早めに宿へ → 温泉・夕食","朝：ゆっくり朝食","午前：周辺を散策","昼：ランチ後、余裕を持って帰宅"]};
+}
+let h='<div class="card"><div class="small">今回の結論</div><div class="hero">🏆 '+p.place+'に行きましょう</div><p class="reason">'+p.why+'</p></div>';
+h+='<div class="card"><strong>🏨 宿はこう選びます</strong><p class="reason">'+p.hotel+'</p></div>';
+h+='<div class="card"><strong>🗓️ 旅程</strong>';
+p.days.forEach((x,i)=>h+='<div class="day"><b>'+(i<4?"1日目":"2日目")+'</b><br>'+x+'</div>');
+h+='</div><div class="card"><strong>この判断で重視したこと</strong><p class="reason">・'+(purpose||"旅行の満足度")+'<br>・'+(a.pace||"無理のないペース")+'<br>・移動疲れを抑える<br>・家族全員が楽しめること</p>';
+h+='<button onclick="location.reload()">条件を変えて、もう一度考える</button>';
+h+='<button class="secondary" onclick="alert(\'本番版では実在の宿・料金・空室・営業時間・交通を確認します。\')">本番版でできること</button></div>';
+document.getElementById("app").innerHTML=h;
+}
+render();
+</script>
+</body>
+</html>
